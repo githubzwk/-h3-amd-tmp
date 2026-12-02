@@ -80,7 +80,12 @@ def i2v(image, prompt, seed=123, width=832, height=480, length=124, steps=8):
         time.sleep(10)
         try:
             hist = json.load(urllib.request.urlopen(f"http://{SERVER}/history/{prompt_id}"))
-        except Exception:
+        except Exception as e:
+            # 2026-12-01 教训：ComfyUI 死掉后每次轮询都 Connection refused，
+            # 原来的 continue 会悄悄跳过，连 "...still running" 都不打印，
+            # 导致终端 22 分钟零输出。改成：每约 2 分钟打印一次无响应警告。
+            if int(time.time() - t0) % 120 < 10:
+                print(f"  ...ComfyUI 无响应（{e}），仍在等待")
             continue
         if prompt_id in hist:
             break
